@@ -43,7 +43,7 @@ function fw(h){return h.replace(/^(\S+)/,'<b class="fw">$1</b>')}
 function para(text, ref, where, idx, first, label){
   let h = esc(text); if(q) h = h.split(esc(q)).join("<mark>"+esc(q)+"</mark>");
   if(first) h = fw(h);
-  const ed = where==="b" && !VIEW ? `<button class="pe" data-act="pedit" data-ref="${ref}" data-i="${idx}" title="עריכת הפסקה" aria-label="עריכת הפסקה">✏️</button>` : "";
+  const ed = where==="b" && !VIEW ? `<span class="pbtns"><button class="pe" data-act="pedit" data-ref="${ref}" data-i="${idx}" title="עריכת הפסקה" aria-label="עריכת הפסקה">✏️</button><button class="pe pi" data-act="pins" data-ref="${ref}" data-i="${idx}" title="הוספת פסקה אחרי זו" aria-label="הוספת פסקה אחרי זו">➕</button></span>` : "";
   return `<p data-ref="${ref}" data-w="${where}" data-i="${idx}">${ed}${label||""}${h}</p>`;
 }
 function notes(ref){
@@ -71,10 +71,12 @@ function sim(vk,vi,ci,paras){
  let bi=0;
  const body=(b.biur||[]).map((x,i)=>{if(x.startsWith("## "))return `<h5 class="subh">${esc(x.slice(3))}</h5>`;const r=para(x,ref,"b",i,bi===0);bi++;return r}).join("");
  const m=!VIEW&&META[ref]&&META[ref].by&&META[ref].by!=="בסיס"?`<p class="edited">נערך לאחרונה ע"י ${esc(META[ref].by)} · ${fmt(META[ref].at)}</p>`:"";
+ const te=VIEW?"":` <button class="pe te" data-act="tedit" data-ref="${ref}" title="עריכת הכותרת" aria-label="עריכת הכותרת">✏️</button>`;
+ const hint=VIEW?"":`<p class="ehint">לעריכה: ✏️ ליד פסקה פותח אותה לתיקון · ➕ מוסיף פסקה חדשה אחריה</p>`;
  return `<article class="leaf siman" id="${id}">
-  <div class="shead" style="--ph:url(${PH[k%PH.length]})">${med}<div class="st"><span class="n">${band(ref)||heb(ci+1)}</span><h4>${esc(b.title)}</h4>${ap}</div></div>
+  <div class="shead" style="--ph:url(${PH[k%PH.length]})">${med}<div class="st"><span class="n">${band(ref)||heb(ci+1)}</span><h4>${esc(b.title)}${te}</h4>${ap}</div></div>
   <div class="sbody"><div class="src"><span class="lab">לשון הבעש"ט</span>${src}</div>${candle}
-  <div class="blabel">ביאור</div>${b.scope?`<p class="scope">${esc(b.scope).replace(/([א-ת])\^([א-ת])/g,"$1<sup>$2</sup>")}</p>`:""}${m}
+  <div class="blabel">ביאור</div>${hint}${b.scope?`<p class="scope">${esc(b.scope).replace(/([א-ת])\^([א-ת])/g,"$1<sup>$2</sup>")}</p>`:""}${m}
   <div class="biur">${body}</div>
   ${b.missing?`<p class="miss">חלק מהסימן עדיין לא התבאר בשיעור</p>`:""}
   ${tools(ref,b)}</div></article>`;
@@ -133,19 +135,20 @@ async function saveBiur(ref, biur){
   const b=B[ref]; const r=await api({a:"save",ref,title:b.title,biur,expect:META[ref]&&META[ref].at});
   b.biur=biur; META[ref]={by:USER,at:r.at}; markProof(ref);
 }
-function inlineEdit(ref, i, isNew){
-  const p = isNew ? null : document.querySelector(`p[data-ref="${ref}"][data-w="b"][data-i="${i}"]`);
+function inlineEdit(ref, i, isNew, after){
+  const anchor = document.querySelector(`p[data-ref="${ref}"][data-w="b"][data-i="${isNew?after:i}"]`);
+  const p = isNew ? null : anchor;
   const box=document.createElement("div"); box.className="ied";
   const cur = isNew ? "" : B[ref].biur[i];
   box.innerHTML=`<textarea>${esc(cur)}</textarea><div class="row"><button class="btn pri" data-k="s">שמירה</button><button class="btn" data-k="c">ביטול</button>${isNew?"":`<button class="btn" data-k="d">מחיקת הפסקה</button>`}</div>`;
-  if(p) p.replaceWith(box); else document.querySelector(`#s-${ref.replace(":","-")} .biur`).append(box);
+  if(p) p.replaceWith(box); else if(isNew && after!==undefined && anchor) anchor.after(box); else document.querySelector(`#s-${ref.replace(":","-")} .biur`).append(box);
   const ta=box.querySelector("textarea"); ta.style.height=Math.max(120,ta.scrollHeight+10)+"px"; ta.focus();
   box.addEventListener("click", async e=>{
     const k=e.target.dataset.k; if(!k) return;
     if(k==="c"){render(true);return}
     const arr=B[ref].biur.slice();
     if(k==="d"){ if(!confirm("למחוק את הפסקה?")) return; arr.splice(i,1); }
-    else { const v=ta.value.replace(/\s*\n\s*/g," ").trim(); if(!v){render(true);return} if(isNew) arr.push(v); else arr[i]=v; }
+    else { const v=ta.value.replace(/\s*\n\s*/g," ").trim(); if(!v){render(true);return} if(isNew){ if(after!==undefined) arr.splice(after+1,0,v); else arr.push(v); } else arr[i]=v; }
     e.target.disabled=true; e.target.textContent="שומר…";
     try{ await saveBiur(ref,arr); render(true); toast("נשמר"); }catch(err){ alert("לא נשמר: "+err.message); e.target.disabled=false; e.target.textContent="שמירה"; }
   });
@@ -158,6 +161,9 @@ document.addEventListener("click", async e=>{
     if(a==="gen") commentDlg(ref,"","","","");
     if(a==="pedit") inlineEdit(ref,+t.dataset.i,false);
     if(a==="padd") inlineEdit(ref,-1,true);
+    if(a==="pins") inlineEdit(ref,-1,true,+t.dataset.i);
+    if(a==="tedit") dialog(`<h3>כותרת הסימן</h3><input type="text" name="title" required value="${esc(B[ref].title)}">`, async f=>{ const title=f.title.value.trim(); if(!title) return;
+      const r=await api({a:"save",ref,title,biur:B[ref].biur,expect:META[ref]&&META[ref].at}); B[ref].title=title; META[ref]={by:USER,at:r.at}; markProof(ref); render(true); toast("הכותרת נשמרה"); });
     if(a==="edit") editDlg(ref);
     if(a==="approve"){const on=!AP[ref]; await api({a:"approve",ref,on}); AP[ref]=on?{user:USER,ts:new Date().toISOString()}:null; if(on) markProof(ref); render(true); toast(on?"הסימן סומן כמאושר":"האישור הוסר");}
     if(a==="resolve"||a==="reopen"){await api({a,id}); const c=C.find(x=>x.id===id); c.status=a==="resolve"?"done":"open"; c.resolved_by=a==="resolve"?USER:""; render(true);}
