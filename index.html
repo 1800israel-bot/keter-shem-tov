@@ -71,6 +71,7 @@ figure.print img{width:100%}
 figcaption{font:14px/1.5 "David Libre",serif;color:var(--soft);text-align:center;margin-top:8px}
 .toc{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px}
 .toc a{display:grid;place-items:center;min-height:44px;border-radius:8px;text-decoration:none;font:500 17px "Frank Ruhl Libre",serif;border:1px solid var(--line);background:var(--page2)}
+.tocnote{text-align:center;margin:0 auto 14px;max-width:34em;font-size:1.02em;color:var(--ink2,#5a4128);background:color-mix(in srgb,var(--gold,#c9a14a) 14%,transparent);border:1px solid color-mix(in srgb,var(--gold,#c9a14a) 45%,transparent);border-radius:10px;padding:8px 14px}
 .toc a.has{background:var(--deep);color:light-dark(#fbefd2,#2a1c10);border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 40%,transparent)}
 .toc h4{grid-column:1/-1;margin:14px 0 2px;font:700 20px "Frank Ruhl Libre",serif;color:var(--deep)}
 .key{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-size:15px;color:var(--soft);margin-top:12px}
@@ -243,8 +244,9 @@ dialog .row{display:flex;gap:10px;justify-content:flex-start;margin-top:14px;fle
  <article class="leaf" id="toc">
   
   <h3 class="sec">תוכן הסימנים</h3>
+  <p class="tocnote">הסימנים המסומנים כבר תומללו משיעורי הרב ויש להם ביאור. השאר ממתינים להקלטה.</p>
   <div class="toc" id="tocg"></div>
-  <div class="key"><span><i style="background:var(--deep)"></i>יש ביאור</span><span><i style="background:var(--page2)"></i>ממתין לביאור</span><span><i style="outline:3px solid #3d9a3d;outline-offset:-3px"></i>מאושר</span></div>
+  <div class="key"><span><i style="background:var(--deep)"></i>תומלל</span><span><i style="background:var(--page2)"></i>ממתין לביאור</span><span><i style="outline:3px solid #3d9a3d;outline-offset:-3px"></i>מאושר</span></div>
  </article>
 
  <div id="parts"><p class="loading" id="loading">פותחים את הספר…</p></div>
